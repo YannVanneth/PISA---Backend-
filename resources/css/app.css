@@ -8,7 +8,27 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+        'Poppins', 'Kantumruy Pro', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* PISA Flutter Modern Culinary Editorial Palette: Midnight Ink + Warm Honey Amber */
+    --color-ink: #18181b;
+    --color-ink-light: #27272a;
+    --color-ink-950: #09090b;
+    --color-ink-secondary: #52525b;
+    --color-ink-muted: #9ca3af;
+
+    --color-amber-soft: #fef3c7;
+    --color-culinary: #d97706;
+    --color-honey: #f59e0b;
+    --color-coral: #e11d48;
+
+    --color-canvas: #f8f8f9;
+    --color-surface: #ffffff;
+    --color-surface-variant: #f1f1f4;
+    --color-outline: #e4e4e7;
+
+    --color-semantic-success: #10b981;
+    --color-semantic-error: #dc2626;
+    --color-semantic-warning: #d97706;
 }
