@@ -12,14 +12,14 @@ import (
 type User struct {
 	model.Model
 
-	ID              int64      `json:"user_profile_id"`
+	ID              int64      `json:"id"`
 	Name            string     `json:"name"`
 	FirstName       string     `json:"first_name" db:",default"`
 	LastName        string     `json:"last_name" db:",default"`
 	Email           string     `json:"email"`
 	PhoneNumber     *string    `json:"phone_number"`
 	ImageURL        *string    `json:"image_url"`
-	IsVerified      int64      `json:"is_verified" db:",default"`
+	IsVerified      int64      `json:"-" db:",default"`
 	OTPCode         *string    `json:"-"`
 	OTPCodeExpireAt *time.Time `json:"-"`
 	APIToken        *string    `json:"-"`
@@ -28,6 +28,18 @@ type User struct {
 	RememberToken   *string    `json:"-"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
+}
+
+type UserResource struct {
+	ID          int64     `json:"id"`
+	FirstName   string    `json:"first_name"`
+	LastName    string    `json:"last_name"`
+	Email       string    `json:"email"`
+	PhoneNumber *string   `json:"phone_number"`
+	ImageURL    *string   `json:"image_url"`
+	IsVerified  bool      `json:"is_verified"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 var _ auth.Authenticatable = User{}
@@ -47,18 +59,17 @@ func (u User) AuthRememberToken() string {
 	return *u.RememberToken
 }
 
-func (u User) ProfilePayload() map[string]any {
-	return map[string]any{
-		"user_id":         u.ID,
-		"user_profile_id": u.ID,
-		"first_name":      u.FirstName,
-		"last_name":       u.LastName,
-		"email":           u.Email,
-		"phone_number":    u.PhoneNumber,
-		"image_url":       u.ImageURL,
-		"is_verified":     u.IsVerified,
-		"created_at":      u.CreatedAt,
-		"updated_at":      u.UpdatedAt,
+func (u User) Resource() UserResource {
+	return UserResource{
+		ID:          u.ID,
+		FirstName:   u.FirstName,
+		LastName:    u.LastName,
+		Email:       u.Email,
+		PhoneNumber: u.PhoneNumber,
+		ImageURL:    u.ImageURL,
+		IsVerified:  u.IsVerified == 1,
+		CreatedAt:   u.CreatedAt,
+		UpdatedAt:   u.UpdatedAt,
 	}
 }
 

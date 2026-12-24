@@ -8,59 +8,87 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/apitokens"
-	"app/handlers/authapi"
+	"app/handlers/categories"
+	"app/handlers/commentreactions"
 	"app/handlers/comments"
 	"app/handlers/favorites"
+	"app/handlers/ingredients"
+	"app/handlers/notificationreads"
 	"app/handlers/notifications"
-	"app/handlers/ratings"
+	"app/handlers/oauthcallbacks"
+	"app/handlers/otps"
+	"app/handlers/otpverifications"
+	"app/handlers/profile"
+	"app/handlers/reciperatings"
 	"app/handlers/recipes"
+	"app/handlers/registrations"
+	"app/handlers/sessions"
 )
 
 func API(route *routing.Router, cfg *config.Config) {
-	route.Get("/version", version)
+	route.Get("/version", version).Name("api.version")
 
-	// Public authentication routes
-	route.Post("/auth/login", authapi.Login)
-	route.Post("/auth/register", authapi.Register)
-	route.Get("/auth/RegisterVerifyOTP", authapi.SendRegisterOTP)
-	route.Get("/auth/forgotPassword", authapi.ForgotPassword)
-	route.Get("/auth/verifyOTP", authapi.VerifyOTP)
-	route.Post("/auth/verifyOTP", authapi.VerifyOTP)
-	route.Post("/auth/cancelRegistration", authapi.CancelRegistration)
-	route.Post("/auth/google/callback", authapi.GoogleCallback)
-	route.Post("/auth/facebook/callback", authapi.FacebookCallback)
+	v1 := route.Prefix("/v1").Name("v1.")
 
-	// Public recipe discovery & search routes
-	route.Get("/v1/recipes", recipes.Index)
-	route.Get("/v1/recipeCategories", recipes.Categories)
-	route.Get("/v1/ingredients", recipes.Ingredients)
-	route.Get("/v1/search", recipes.SearchAll)
-	route.Get("/v1/search/recipes", recipes.SearchByName)
-	route.Get("/v1/search/categoryies", recipes.SearchByCategory)
-	route.Get("/v1/search/categories", recipes.SearchByCategory)
-	route.Get("/v1/search/ingredients", recipes.SearchByIngredients)
-	route.Get("/v1/set-rating/show-by-recipe", ratings.AverageByRecipe)
+	// Public authentication
+	authGroup := v1.Prefix("/auth").Name("auth.")
+	authGroup.Post("/login", sessions.Store).Name("login")
+	authGroup.Post("/register", registrations.Store).Name("register")
+	authGroup.Delete("/registration", registrations.Destroy).Name("registration.destroy")
+	authGroup.Post("/otp/send", otps.Store).Name("otp.send")
+	authGroup.Post("/otp/verify", otpverifications.Store).Name("otp.verify")
+	authGroup.Post("/oauth/{provider}", oauthcallbacks.Store).
+		Where("provider", routing.In("google", "facebook")).
+		Name("oauth.callback")
 
-	// Optional-auth comment listing (returns is_liked when bearer token present)
-	route.Middleware(auth.Via(apitokens.User).Optional()).
-		Get("/v1/comment/index", comments.Index)
+	// Public catalog & discovery
+	v1.Resource("recipes", routing.Resource{
+		Index: recipes.Index,
+		Show:  recipes.Show,
+	})
+	v1.Get("/categories", categories.Index).Name("categories.index")
+	v1.Get("/ingredients", ingredients.Index).Name("ingredients.index")
 
-	// Protected routes (Bearer token required)
-	route.Middleware(auth.Via(apitokens.User)).Group(func(authed *routing.Router) {
-		authed.Get("/v1/user-profile/show/{id}", authapi.ShowProfile)
-		authed.Post("/v1/user-profile/update/{id}", authapi.UpdateProfile)
+	// Optional-auth endpoints (enrich response with user-specific state when Bearer token is present)
+	optionalAuth := v1.Middleware(auth.Via(apitokens.User).Optional())
+	optionalAuth.Get("/recipes/{recipe}/comments", comments.Index).
+		Where("recipe", routing.Number).
+		Name("recipes.comments.index")
+	optionalAuth.Get("/recipes/{recipe}/rating", reciperatings.Show).
+		Where("recipe", routing.Number).
+		Name("recipes.rating.show")
 
-		authed.Post("/v1/comment/handleComment", comments.Store)
-		authed.Post("/v1/comment/reaction", comments.React)
+	// Protected endpoints (Bearer token required)
+	v1.Middleware(auth.Via(apitokens.User)).Group(func(authed *routing.Router) {
+		authed.Delete("/auth/logout", sessions.Destroy).Name("auth.logout")
 
-		authed.Post("/v1/set-rating/ratings", ratings.Store)
-		authed.Get("/v1/set-rating/show-rating", ratings.Show)
+		authed.Singleton("profile", routing.Singleton{
+			Show:   profile.Show,
+			Update: profile.Update,
+		})
 
-		authed.Get("/v1/favorite/profile", favorites.Index)
-		authed.Post("/v1/favorite/add", favorites.Store)
-		authed.Delete("/v1/favorite/remove", favorites.Destroy)
+		authed.Post("/recipes/{recipe}/comments", comments.Store).
+			Where("recipe", routing.Number).
+			Name("recipes.comments.store")
+		authed.Put("/comments/{comment}/reaction", commentreactions.Update).
+			Where("comment", routing.Number).
+			Name("comments.reaction.update")
 
-		authed.Get("/v1/notifications", notifications.Index)
+		authed.Put("/recipes/{recipe}/rating", reciperatings.Update).
+			Where("recipe", routing.Number).
+			Name("recipes.rating.update")
+
+		authed.Get("/favorites", favorites.Index).Name("favorites.index")
+		authed.Post("/favorites", favorites.Store).Name("favorites.store")
+		authed.Delete("/favorites/{recipe}", favorites.Destroy).
+			Where("recipe", routing.Number).
+			Name("favorites.destroy")
+
+		authed.Get("/notifications", notifications.Index).Name("notifications.index")
+		authed.Post("/notifications/reads", notificationreads.Store).Name("notifications.reads.store")
+		authed.Patch("/notifications/{notification}", notifications.Update).
+			Where("notification", routing.Number).
+			Name("notifications.update")
 	})
 }
 

@@ -32,6 +32,7 @@ func Issue(ctx context.Context, user *models.User) (string, error) {
 	if _, err := rand.Read(raw); err != nil {
 		return "", err
 	}
+
 	plain := hex.EncodeToString(raw)
 	sum := sha256.Sum256([]byte(plain))
 	hashed := hex.EncodeToString(sum[:])
@@ -40,5 +41,12 @@ func Issue(ctx context.Context, user *models.User) (string, error) {
 	if err := model.Save(ctx, user); err != nil {
 		return "", err
 	}
+
 	return plain, nil
+}
+
+func Revoke(ctx context.Context, user *models.User) error {
+	user.APIToken = nil
+
+	return model.Save(ctx, user)
 }
