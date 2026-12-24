@@ -15,13 +15,25 @@ var All = []laravel.Seeder{
 }
 
 func database(ctx context.Context) error {
-	if _, err := factories.User.Create(ctx, func(user *models.User) {
+	chef, err := factories.User.Create(ctx, func(user *models.User) {
 		user.Name = "PISA Chef"
 		user.FirstName = "PISA"
 		user.LastName = "Chef"
 		user.Email = "chef@pisa.app"
 		user.IsVerified = 1
-	}); err != nil {
+	})
+	if err != nil {
+		return err
+	}
+
+	reviewer, err := factories.User.Create(ctx, func(user *models.User) {
+		user.Name = "Sokha Chan"
+		user.FirstName = "Sokha"
+		user.LastName = "Chan"
+		user.Email = "sokha@pisa.app"
+		user.IsVerified = 1
+	})
+	if err != nil {
 		return err
 	}
 
@@ -82,12 +94,52 @@ func database(ctx context.Context) error {
 		return err
 	}
 
-	return model.Create(ctx, &models.Ingredient{
+	if err := model.Create(ctx, &models.Ingredient{
 		RecipeID:            lokLak.ID,
 		IngredientsNameEn:   "Beef sirloin",
 		IngredientsNameKm:   "សាច់គោផុយ",
 		IngredientsQuantity: "350",
 		IngredientsUnitEn:   "g",
 		IngredientsUnitKm:   "ក្រាម",
-	})
+	}); err != nil {
+		return err
+	}
+
+	for _, rating := range []*models.Rating{
+		{RecipeID: amok.ID, UserID: chef.ID, RatingValue: 5},
+		{RecipeID: amok.ID, UserID: reviewer.ID, RatingValue: 5},
+		{RecipeID: lokLak.ID, UserID: reviewer.ID, RatingValue: 4},
+	} {
+		if err := model.Create(ctx, rating); err != nil {
+			return err
+		}
+	}
+
+	for _, comment := range []*models.Comment{
+		{RecipeID: amok.ID, UserID: reviewer.ID, Contents: "Authentic kroeung aroma! My family loved this Fish Amok recipe.", ReactCount: 12},
+		{RecipeID: lokLak.ID, UserID: chef.ID, Contents: "Tip: Use freshly cracked Kampot black pepper for the lime dipping sauce.", ReactCount: 8},
+	} {
+		if err := model.Create(ctx, comment); err != nil {
+			return err
+		}
+	}
+
+	if err := model.Create(ctx, &models.Favorite{
+		RecipeID:       amok.ID,
+		UserID:         reviewer.ID,
+		FavoriteStatus: 1,
+	}); err != nil {
+		return err
+	}
+
+	for _, notif := range []*models.Notification{
+		{UserID: chef.ID, Title: "Welcome to PISA Studio", Message: "Your Khmer recipe catalog is ready to manage.", Date: "2026-12-24", Time: "09:00", Type: "announcement"},
+		{UserID: reviewer.ID, Title: "New Recipe Featured", Message: "Fish Amok (Amok Trey) is trending this week!", Date: "2026-12-24", Time: "14:30", Type: "announcement"},
+	} {
+		if err := model.Create(ctx, notif); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
